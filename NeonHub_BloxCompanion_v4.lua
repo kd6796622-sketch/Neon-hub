@@ -1044,7 +1044,7 @@ do
 	end)
 end
 
--- ===== HIEU UNG MOI =====
+-- ===== TIEN ICH VE =====
 local playIntro -- dinh nghia o phan duoi
 
 local function make(class, props, parent)
@@ -1074,7 +1074,7 @@ local function corner(o, r)
 	return o
 end
 
--- ===== SEN PHA LE + HOA XANH =====
+-- ===== SEN PHA LE =====
 local lightPink, magenta = Color3.fromRGB(255, 225, 255), Color3.fromRGB(228, 95, 240)
 
 -- Ve mot vien pha le bang nhieu lat mong. Tra ve danh sach lat
@@ -1134,144 +1134,6 @@ local function lotus(parent, k, alpha, z)
 	return groups
 end
 
--- Hoa 5 canh phat sang; tra ve khung va ham xoay(goc)
-local function flower(parent, size, alpha, z)
-	local holder = make("Frame", {
-		AnchorPoint = mid, Size = UDim2.new(0, size, 0, size), BackgroundTransparency = 1, ZIndex = z,
-	}, parent)
-	local blue = Color3.fromRGB(120, 180, 255)
-	for i = 1, 4 do
-		corner(make("Frame", {
-			AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.new(0.5 + i * 0.3, 0, 0.5 + i * 0.3, 0), BorderSizePixel = 0,
-			BackgroundColor3 = blue, BackgroundTransparency = math.min(1, 0.86 + i * 0.025 + alpha * 0.1),
-		}, holder))
-	end
-	local leaves = {}
-	for i = 1, 5 do
-		leaves[i] = corner(make("Frame", {
-			AnchorPoint = mid, Size = UDim2.new(0, size * 0.42, 0, size * 0.26), BorderSizePixel = 0,
-			BackgroundColor3 = Color3.fromRGB(215, 238, 255), BackgroundTransparency = alpha, ZIndex = 2,
-		}, holder))
-	end
-	local function spin(offset)
-		for i, leaf in ipairs(leaves) do
-			local deg = offset + i * 72
-			local a = math.rad(deg)
-			leaf.Position = UDim2.new(0.5, math.cos(a) * size * 0.27, 0.5, math.sin(a) * size * 0.27)
-			leaf.Rotation = deg
-		end
-	end
-	spin(0)
-	return holder, spin
-end
-
--- Hat sang hong va hoa xanh nho troi len
-local function petals(parent, count, z)
-	for i = 1, count do
-		local x = rng:NextNumber(0.02, 0.98)
-		local p
-		if i % 5 == 0 then
-			p = flower(parent, rng:NextInteger(9, 15), 0.3, z)
-		else
-			local d = rng:NextInteger(2, 5)
-			p = corner(make("Frame", {
-				Size = UDim2.new(0, d, 0, d), BackgroundColor3 = magenta:Lerp(lightPink, rng:NextNumber()),
-				BackgroundTransparency = rng:NextNumber(0.1, 0.6), BorderSizePixel = 0, ZIndex = z,
-			}, parent))
-		end
-		p.Position = UDim2.new(x, 0, 1.08, 0)
-		play(p, TweenInfo.new(rng:NextNumber(3, 7), linear, out, -1, false, rng:NextNumber(0, 3)),
-			{ Position = UDim2.new(x + rng:NextNumber(-0.1, 0.1), 0, -0.08, 0) })
-	end
-end
-
-do
-	local fxTab = createTab("Effects", "✨")
-
-	-- 1. Hoa anh dao trong cua so
-	local layer = make("Frame", {
-		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 0,
-	}, Main)
-	lotus(layer, 0.8, 0.9, 0) -- hinh chim mo phia sau
-	petals(layer, 20, 0)
-	addToggle(fxTab, "Hat sang + hoa pha le", true, function(v) layer.Visible = v end)
-
-	-- 2. Theme cau vong
-	local rainbow, before = false, Theme.Accent
-	addToggle(fxTab, "Theme cau vong (RGB)", false, function(v)
-		rainbow = v
-		if v then
-			before = Theme.Accent
-		else
-			applyTheme(before)
-		end
-	end)
-
-	-- 3. Aura quanh nhan vat (chi minh ban thay)
-	local auraOn, aura = false, nil
-	local function setAura()
-		if aura then aura:Destroy(); aura = nil end
-		if auraOn and LP.Character then
-			aura = make("Highlight", {
-				FillColor = Theme.Accent, OutlineColor = Theme.Accent,
-				FillTransparency = 0.85, DepthMode = Enum.HighlightDepthMode.Occluded,
-			}, LP.Character)
-			play(aura, TweenInfo.new(1, sine, inOut, -1, true), { FillTransparency = 0.5 })
-		end
-	end
-	addToggle(fxTab, "Aura neon nhan vat", false, function(v)
-		auraOn = v
-		setAura()
-	end)
-	track(LP.CharacterAdded:Connect(function() task.defer(setAura) end))
-
-	-- 4. Tam ngam neon xoay
-	local inset = game:GetService("GuiService"):GetGuiInset()
-	local cross = make("Frame", {
-		AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, -inset.Y / 2),
-		Size = UDim2.new(0, 30, 0, 30), BackgroundTransparency = 1, Visible = false,
-	}, ScreenGui)
-	for i = 0, 3 do
-		local a = math.rad(i * 90)
-		local arm = make("Frame", {
-			AnchorPoint = mid, Position = UDim2.new(0.5, math.cos(a) * 10, 0.5, math.sin(a) * 10),
-			Size = UDim2.new(0, 8, 0, 2), Rotation = i * 90,
-			BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
-		}, cross)
-		table.insert(ThemeRegistry.fills, arm)
-	end
-	play(cross, TweenInfo.new(3, linear, out, -1), { Rotation = 360 })
-	addToggle(fxTab, "Tam ngam neon", false, function(v) cross.Visible = v end)
-
-	addButton(fxTab, "Xem lai intro anime", function()
-		if playIntro then playIntro() end
-	end)
-
-	task.spawn(function()
-		while ScreenGui.Parent do
-			if rainbow then applyTheme(Color3.fromHSV((os.clock() * 0.12) % 1, 0.75, 1)) end
-			if aura and aura.Parent then
-				aura.FillColor, aura.OutlineColor = Theme.Accent, Theme.Accent
-			end
-			task.wait(0.1)
-		end
-	end)
-	ScreenGui.Destroying:Connect(function()
-		rainbow, auraOn = false, false
-		if aura then aura:Destroy() end
-	end)
-end
-
--- Hoa xanh xoay tren thanh tieu de
-do
-	local holder, spin = flower(TopBar, 18, 0, 2)
-	holder.Position = UDim2.new(1, -90, 0.5, 0)
-	track(RunService.RenderStepped:Connect(function()
-		if Main.Visible then spin(os.clock() * 70) end
-	end))
-end
-
 -- The chao mung co avatar o tab Home
 do
 	local card = make("Frame", {
@@ -1299,6 +1161,345 @@ do
 	line("@" .. LP.Name, 32, 11, Theme.SubText, Enum.Font.Gotham)
 end
 
+-- ===== TAB TIEN ICH =====
+do
+	local toolTab = createTab("Tien ich", "🧰")
+	local countLbl = addLabel(toolTab, "Nguoi trong server: ...")
+
+	addButton(toolTab, "Sao chep ID server", function()
+		if setclipboard and pcall(setclipboard, game.JobId) then
+			notify("Server", "Da sao chep ID server")
+		else
+			notify("Server", "May nay khong ho tro sao chep")
+		end
+	end)
+
+	-- Hen gio
+	local box = make("TextBox", {
+		Size = UDim2.new(1, -8, 0, 32), BackgroundColor3 = Theme.Card, Text = "",
+		PlaceholderText = "Hen gio: nhap so phut", PlaceholderColor3 = Theme.SubText,
+		TextColor3 = Theme.Text, Font = Enum.Font.GothamMedium, TextSize = 11.5, ClearTextOnFocus = false,
+	}, toolTab)
+	corner(box, UDim.new(0, 7))
+	local timerLbl = addLabel(toolTab, "Hen gio: tat")
+	local endAt = nil
+	addButton(toolTab, "Bat dau dem nguoc", function()
+		local minutes = tonumber(box.Text)
+		if not minutes or minutes <= 0 or minutes > 600 then
+			notify("Hen gio", "Nhap so phut tu 1 den 600")
+			return
+		end
+		endAt = os.clock() + minutes * 60
+	end)
+	addButton(toolTab, "Huy hen gio", function()
+		endAt = nil
+		timerLbl.Text = "  Hen gio: tat"
+	end)
+
+	-- Zoom camera xa hon
+	local oldZoom = LP.CameraMaxZoomDistance
+	addToggle(toolTab, "Zoom camera xa", false, function(v)
+		LP.CameraMaxZoomDistance = v and 1000 or oldZoom
+	end)
+
+	-- An ten nguoi choi khac (de quay video, chup anh)
+	local hideNames, changed = false, {}
+	local function applyNames()
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local hum = plr ~= LP and plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if hum and hideNames then
+				if changed[hum] == nil then changed[hum] = hum.DisplayDistanceType end
+				hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+			end
+		end
+		if not hideNames then
+			for hum, old in pairs(changed) do
+				pcall(function() hum.DisplayDistanceType = old end)
+			end
+			table.clear(changed)
+		end
+	end
+	addToggle(toolTab, "An ten nguoi choi khac", false, function(v)
+		hideNames = v
+		applyNames()
+	end)
+
+	-- Co chinh kich thuoc menu
+	local baseScale = nil
+	addSlider(toolTab, "Co menu (%)", 60, 130, 100, function(v)
+		baseScale = baseScale or mainScale.Scale
+		mainScale.Scale = baseScale * v / 100
+		mainScale:SetAttribute("Fit", mainScale.Scale)
+	end)
+
+	task.spawn(function()
+		while ScreenGui.Parent do
+			countLbl.Text = "  Nguoi trong server: " .. #Players:GetPlayers() .. "/" .. Players.MaxPlayers
+			if hideNames then pcall(applyNames) end
+			if endAt then
+				local left = math.max(0, math.ceil(endAt - os.clock()))
+				timerLbl.Text = string.format("  Con lai: %02d:%02d", math.floor(left / 60), left % 60)
+				if left == 0 then
+					endAt = nil
+					timerLbl.Text = "  Hen gio: het gio!"
+					notify("Hen gio", "Het gio roi!")
+				end
+			end
+			task.wait(1)
+		end
+	end)
+
+	ScreenGui.Destroying:Connect(function()
+		hideNames = false
+		applyNames()
+		LP.CameraMaxZoomDistance = oldZoom
+	end)
+end
+
+-- ===== BAM GIO + GHI CHU =====
+do
+	local page = Tabs["Tien ich"]
+	local swLbl = addLabel(page, "Bam gio: 00:00")
+	local running, total, since = false, 0, 0
+	local function show()
+		local t = math.floor(total + (running and os.clock() - since or 0))
+		swLbl.Text = string.format("  Bam gio: %02d:%02d", math.floor(t / 60), t % 60)
+	end
+	addButton(page, "Bat dau / Tam dung", function()
+		if running then total = total + os.clock() - since else since = os.clock() end
+		running = not running
+		show()
+	end)
+	addButton(page, "Dat lai bam gio", function()
+		running, total = false, 0
+		show()
+	end)
+	task.spawn(function()
+		while ScreenGui.Parent do
+			show()
+			task.wait(0.5)
+		end
+	end)
+
+	local FILE = "NeonHub_note.txt"
+	local note = make("TextBox", {
+		Size = UDim2.new(1, -8, 0, 90), BackgroundColor3 = Theme.Card, Text = "",
+		PlaceholderText = "Ghi chu: viec can lam, do can farm...", PlaceholderColor3 = Theme.SubText,
+		TextColor3 = Theme.Text, Font = Enum.Font.Gotham, TextSize = 12, MultiLine = true,
+		TextWrapped = true, ClearTextOnFocus = false,
+		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
+	}, page)
+	corner(note, UDim.new(0, 7))
+	pcall(function()
+		if isfile and isfile(FILE) then note.Text = readfile(FILE) end
+	end)
+	track(note.FocusLost:Connect(function()
+		pcall(function() writefile(FILE, note.Text) end)
+	end))
+end
+
+-- ===== TAB BO LOC MAU =====
+do
+	local page = createTab("Mau hinh", "🎨")
+	local filter = make("ColorCorrectionEffect", { Name = "NeonHubColor", Enabled = false }, Lighting)
+	local presets = {
+		{ "Ruc ro", 0.35, 0.1, Color3.new(1, 1, 1) },
+		{ "Hoang hon am", 0.15, 0.08, Color3.fromRGB(255, 220, 190) },
+		{ "Dem lanh", 0.05, 0.1, Color3.fromRGB(195, 215, 255) },
+		{ "Tim mong mo", 0.2, 0.05, Color3.fromRGB(240, 210, 255) },
+		{ "Den trang", -1, 0.15, Color3.new(1, 1, 1) },
+	}
+	addButton(page, "Mau goc", function() filter.Enabled = false end)
+	for _, v in ipairs(presets) do
+		addButton(page, v[1], function()
+			filter.Saturation, filter.Contrast, filter.TintColor = v[2], v[3], v[4]
+			filter.Enabled = true
+		end)
+	end
+	ScreenGui.Destroying:Connect(function() filter:Destroy() end)
+end
+
+-- ===== GOC KHOE: THE HO SO, CHE DO CHUP ANH =====
+do
+	local page = createTab("Khoe", "🏆")
+
+	local card = make("Frame", {
+		AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 330, 0, 250),
+		BackgroundColor3 = white, Visible = false, ZIndex = 20,
+	}, ScreenGui)
+	corner(card, UDim.new(0, 16))
+	local cardGrad = make("UIGradient", { Rotation = 60 }, card)
+	local edge = make("UIStroke", { Color = Theme.Accent, Thickness = 2.5 }, card)
+	table.insert(ThemeRegistry.strokes, edge)
+	local cardScale = make("UIScale", {}, card)
+
+	local function text(x, y, w, h, size, font, color)
+		return make("TextLabel", {
+			Position = UDim2.new(0, x, 0, y), Size = UDim2.new(0, w, 0, h), BackgroundTransparency = 1,
+			TextSize = size, Font = font, TextColor3 = color, Text = "",
+			TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+		}, card)
+	end
+	local pic = make("ImageLabel", {
+		Position = UDim2.new(0, 16, 0, 16), Size = UDim2.new(0, 72, 0, 72), BackgroundColor3 = Theme.Card,
+	}, card)
+	corner(pic)
+	task.spawn(function()
+		local ok, url = pcall(function()
+			return Players:GetUserThumbnailAsync(LP.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150)
+		end)
+		if ok and pic.Parent then pic.Image = url end
+	end)
+	local nameLbl = text(100, 20, 190, 24, 20, Enum.Font.GothamBlack, white)
+	local userLbl = text(100, 45, 210, 16, 11, Enum.Font.Gotham, Theme.SubText)
+	local titleLbl = text(100, 64, 210, 20, 13, Enum.Font.GothamBold, Theme.Accent)
+	table.insert(ThemeRegistry.texts, titleLbl)
+	nameLbl.Text = LP.DisplayName
+	userLbl.Text = "@" .. LP.Name .. "  |  " .. LP.AccountAge .. " ngay tuoi"
+	titleLbl.Text = "Hai tac Neon"
+
+	local values = {}
+	for i, key in ipairs({ "Level", "Beli", "Fragments", "Trai ac quy" }) do
+		local x = (i % 2 == 1) and 16 or 170
+		local y = (i <= 2) and 104 or 162
+		local cell = make("Frame", {
+			Position = UDim2.new(0, x, 0, y), Size = UDim2.new(0, 144, 0, 50),
+			BackgroundColor3 = black, BackgroundTransparency = 0.55,
+		}, card)
+		corner(cell, UDim.new(0, 10))
+		local head = text(x + 10, y + 5, 124, 14, 10, Enum.Font.Gotham, Theme.SubText)
+		head.Text = key
+		values[key] = text(x + 10, y + 21, 124, 22, 16, Enum.Font.GothamBlack, white)
+	end
+	text(16, 222, 250, 18, 10, Enum.Font.GothamMedium, Theme.SubText).Text = "NEON HUB  •  BLOX COMPANION v4"
+
+	local close = make("TextButton", {
+		Position = UDim2.new(1, -34, 0, 8), Size = UDim2.new(0, 26, 0, 26), Text = "X",
+		BackgroundColor3 = black, BackgroundTransparency = 0.5, TextColor3 = white,
+		Font = Enum.Font.GothamBold, TextSize = 12,
+	}, card)
+	corner(close, UDim.new(0, 8))
+	track(close.MouseButton1Click:Connect(function() card.Visible = false end))
+
+	local styles = {
+		{ Color3.fromRGB(70, 20, 85), Color3.fromRGB(8, 6, 18) },
+		{ Color3.fromRGB(10, 60, 95), Color3.fromRGB(4, 8, 18) },
+		{ Color3.fromRGB(110, 25, 30), Color3.fromRGB(14, 4, 8) },
+		{ Color3.fromRGB(100, 75, 15), Color3.fromRGB(16, 10, 4) },
+	}
+	local style = 1
+	local function applyStyle()
+		cardGrad.Color = ColorSequence.new(styles[style][1], styles[style][2])
+	end
+	applyStyle()
+
+	local function refresh()
+		local function num(key)
+			local v = readData(key)
+			return type(v) == "number" and comma(v) or "N/A"
+		end
+		values["Level"].Text = num("Level")
+		values["Beli"].Text = num("Beli")
+		values["Fragments"].Text = num("Fragments")
+		local fruit = readData("DevilFruit")
+		values["Trai ac quy"].Text = fruit == nil and "N/A" or (fruit == "" and "Chua co" or tostring(fruit))
+	end
+
+	addButton(page, "Mo the ho so cua toi", function()
+		local view = workspace.CurrentCamera.ViewportSize
+		cardScale.Scale = math.clamp(math.min(view.X / 360, view.Y / 320), 0.5, 1.4)
+		refresh()
+		card.Visible = true
+		Main.Visible = false
+	end)
+	addButton(page, "Doi mau the", function()
+		style = style % #styles + 1
+		applyStyle()
+		notify("The ho so", "Mau " .. style .. "/" .. #styles)
+	end)
+
+	local nick = make("TextBox", {
+		Size = UDim2.new(1, -8, 0, 32), BackgroundColor3 = Theme.Card, Text = "",
+		PlaceholderText = "Nhap danh hieu cua ban (vd: Vua Bien Ca)", PlaceholderColor3 = Theme.SubText,
+		TextColor3 = Theme.Text, Font = Enum.Font.GothamMedium, TextSize = 11.5, ClearTextOnFocus = false,
+	}, page)
+	corner(nick, UDim.new(0, 7))
+	track(nick:GetPropertyChangedSignal("Text"):Connect(function()
+		titleLbl.Text = nick.Text ~= "" and nick.Text or "Hai tac Neon"
+	end))
+
+	-- Che do chup anh: an het giao dien, cham nut "Thoat" de hien lai
+	local StarterGui = game:GetService("StarterGui")
+	local coreTypes = { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Health, Enum.CoreGuiType.Backpack,
+		Enum.CoreGuiType.Chat, Enum.CoreGuiType.EmotesMenu }
+	local hidden, core, shooting = {}, {}, false
+	local exit = make("TextButton", {
+		AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -10), Size = UDim2.new(0, 60, 0, 28),
+		Text = "Thoat", Visible = false, BackgroundColor3 = black, BackgroundTransparency = 0.7,
+		TextColor3 = white, TextTransparency = 0.4, Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 30,
+	}, ScreenGui)
+	corner(exit, UDim.new(0, 8))
+	local function photo(on)
+		if on == shooting then return end
+		shooting = on
+		if on then
+			for _, g in ipairs(PlayerGui:GetChildren()) do
+				if g:IsA("ScreenGui") and g ~= ScreenGui and g.Enabled then
+					table.insert(hidden, g)
+					g.Enabled = false
+				end
+			end
+			for _, kind in ipairs(coreTypes) do
+				pcall(function()
+					core[kind] = StarterGui:GetCoreGuiEnabled(kind)
+					StarterGui:SetCoreGuiEnabled(kind, false)
+				end)
+			end
+		else
+			for _, g in ipairs(hidden) do pcall(function() g.Enabled = true end) end
+			table.clear(hidden)
+			for kind, was in pairs(core) do pcall(function() StarterGui:SetCoreGuiEnabled(kind, was) end) end
+		end
+		exit.Visible = on
+		GuardBar.Visible = not on
+		FloatHolder.Visible = not on
+		if on then Main.Visible = false end
+	end
+	track(exit.MouseButton1Click:Connect(function() photo(false) end))
+	addButton(page, "Che do chup anh", function() photo(true) end)
+
+	-- Do dang mang
+	addButton(page, "Xem do trong tui", function()
+		local names = {}
+		for _, holder in ipairs({ LP:FindFirstChildOfClass("Backpack"), LP.Character }) do
+			for _, item in ipairs(holder and holder:GetChildren() or {}) do
+				if item:IsA("Tool") then table.insert(names, item.Name) end
+			end
+		end
+		notify("Tui do (" .. #names .. ")", #names > 0 and table.concat(names, ", ") or "Trong")
+	end)
+
+	-- Xuc xac cho vui
+	addButton(page, "Do xuc xac", function()
+		notify("Xuc xac", "Ban do duoc so " .. math.random(1, 6))
+	end)
+
+	for _, c in ipairs({
+		{ "Do", Color3.fromRGB(255, 80, 90) }, { "Cam", Color3.fromRGB(255, 145, 50) },
+		{ "Xanh duong", Color3.fromRGB(80, 140, 255) }, { "Trang", Color3.fromRGB(235, 240, 255) },
+	}) do
+		addButton(settingsTab, "Mau: " .. c[1], function() applyTheme(c[2]) end)
+	end
+
+	task.spawn(function()
+		while ScreenGui.Parent do
+			if card.Visible then pcall(refresh) end
+			task.wait(1)
+		end
+	end)
+	ScreenGui.Destroying:Connect(function() photo(false) end)
+end
+
 -- ===== GIAO DIEN + INTRO ANIME =====
 do
 	local function paint(frame, c1, c2, rot)
@@ -1314,36 +1515,10 @@ do
 	TopBar.BackgroundTransparency = 0.1
 	Sidebar.BackgroundTransparency = 0.25
 
-	-- Vien neon chay vong
+	-- Vien neon
 	ms.Color = Theme.Accent
 	ms.Thickness = 1.8
 	table.insert(ThemeRegistry.strokes, ms)
-	for _, stroke in ipairs({ ms, guardStroke, fStroke }) do
-		local g = make("UIGradient", { Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, white),
-			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 40, 130)),
-			ColorSequenceKeypoint.new(1, white) }) }, stroke)
-		play(g, TweenInfo.new(2.5, linear, out, -1), { Rotation = 360 })
-	end
-	play(fStroke, TweenInfo.new(0.9, sine, inOut, -1, true), { Thickness = 3.5 })
-
-	-- Hieu ung gon song khi bam nut
-	local function ripple(btn)
-		btn.ClipsDescendants = true
-		track(btn.InputBegan:Connect(function(input)
-			if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
-			local scale = math.max(mainScale.Scale, 0.1)
-			local x = (input.Position.X - btn.AbsolutePosition.X) / scale
-			local y = (input.Position.Y - btn.AbsolutePosition.Y) / scale
-			local dot = corner(make("Frame", {
-				AnchorPoint = mid, Position = UDim2.new(0, x, 0, y), Size = UDim2.new(0, 0, 0, 0),
-				BackgroundColor3 = white, BackgroundTransparency = 0.6, BorderSizePixel = 0,
-			}, btn))
-			play(dot, TweenInfo.new(0.45, quad, out), { Size = UDim2.new(0, 260, 0, 260), BackgroundTransparency = 1 })
-			task.delay(0.5, function() dot:Destroy() end)
-		end))
-	end
-
 	for _, page in pairs(Tabs) do
 		make("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2) }, page)
 		for _, card in ipairs(page:GetChildren()) do
@@ -1354,26 +1529,61 @@ do
 				st.Transparency = 0.65
 				table.insert(ThemeRegistry.strokes, st)
 				card.BackgroundTransparency = 0.15
-				if card:IsA("TextButton") then ripple(card) end
 			end
 		end
-		-- Trang truot vao khi doi tab
-		track(page:GetPropertyChangedSignal("Visible"):Connect(function()
-			if page.Visible then
-				page.Position = UDim2.new(0, 30, 0, 0)
-				play(page, TweenInfo.new(0.25, quad, out), { Position = UDim2.new(0, 0, 0, 0) })
-			end
-		end))
 	end
 
-	-- Mo cua so co hieu ung bat ra
-	track(Main:GetPropertyChangedSignal("Visible"):Connect(function()
-		if Main.Visible then
-			local fit = mainScale:GetAttribute("Fit") or 1
-			mainScale.Scale = fit * 0.85
-			play(mainScale, TweenInfo.new(0.3, back, out), { Scale = fit })
+	-- ----- THANH TAB -----
+	local header = make("TextLabel", {
+		Position = UDim2.new(0, 150, 0, 44), Size = UDim2.new(1, -160, 0, 28),
+		BackgroundTransparency = 1, TextColor3 = Theme.Text, Font = Enum.Font.GothamBlack,
+		TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left,
+	}, Main)
+	Content.Position = UDim2.new(0, 146, 0, 76)
+	Content.Size = UDim2.new(1, -152, 1, -82)
+
+	local info = {
+		["Home"] = { "🏠", "Trang chu", 1 },
+		["Blox Fruits"] = { "🍎", "Blox Fruits", 2 },
+		["Khoe"] = { "🏆", "Goc khoe", 2 },
+		["Visual"] = { "👁", "Hien thi", 3 },
+		["Mau hinh"] = { "🎨", "Bo loc mau", 4 },
+		["Tien ich"] = { "🧰", "Tien ich", 5 },
+		["Settings"] = { "⚙", "Cai dat", 6 },
+	}
+	local off = Color3.fromRGB(45, 30, 62)
+	for name, data in pairs(info) do
+		local btn, page = TabBtns[name], Tabs[name]
+		btn.Text = ""
+		btn.LayoutOrder = data[3]
+		btn.Size = UDim2.new(1, -12, 0, 36)
+		local bar = corner(make("Frame", {
+			Position = UDim2.new(0, 2, 0.5, -10), Size = UDim2.new(0, 3, 0, 20),
+			BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+		}, btn))
+		table.insert(ThemeRegistry.fills, bar)
+		local badge = make("TextLabel", {
+			Position = UDim2.new(0, 10, 0.5, -13), Size = UDim2.new(0, 26, 0, 26),
+			Text = data[1], TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = white,
+		}, btn)
+		corner(badge, UDim.new(0, 8))
+		local label = make("TextLabel", {
+			Position = UDim2.new(0, 43, 0, 0), Size = UDim2.new(1, -45, 1, 0),
+			BackgroundTransparency = 1, Text = data[2], TextSize = 11.5,
+			TextXAlignment = Enum.TextXAlignment.Left,
+		}, btn)
+		local function refresh()
+			local on = page.Visible
+			bar.Visible = on
+			badge.BackgroundColor3 = on and Theme.Accent or off
+			label.TextColor3 = on and Theme.Text or Theme.SubText
+			label.Font = on and Enum.Font.GothamBold or Enum.Font.GothamMedium
+			if on then header.Text = data[1] .. "  " .. data[2] end
 		end
-	end))
+		table.insert(ThemeRegistry.toggles, { pill = badge, isOn = function() return page.Visible end })
+		track(page:GetPropertyChangedSignal("Visible"):Connect(refresh))
+		refresh()
+	end
 
 	-- ----- INTRO -----
 	local running = false
@@ -1406,35 +1616,14 @@ do
 		}, center)
 
 		local done = false
-		local spinConn
 		local function finish()
 			if done then return end
 			done = true
 			running = false
-			if spinConn then spinConn:Disconnect() end
 			if not ScreenGui.Parent then return end
 			root:Destroy()
 			for i, f in ipairs(hidden) do f.Visible = was[i] end
 			notify("Neon Hub v4", "Da tai xong!")
-		end
-		root.MouseButton1Click:Connect(finish) -- cham de bo qua
-
-		-- Tia sang bung ra
-		local function burst(count)
-			for _ = 1, count do
-				local a = rng:NextNumber(0, math.pi * 2)
-				local r1, r2 = rng:NextNumber(20, 80), rng:NextNumber(90, 190)
-				local d = rng:NextInteger(2, 5)
-				local dot = corner(make("Frame", {
-					AnchorPoint = mid, Position = UDim2.new(0.5, math.cos(a) * r1, 0.5, math.sin(a) * r1 * 0.6 - 30),
-					Size = UDim2.new(0, d, 0, d), BackgroundColor3 = magenta:Lerp(lightPink, rng:NextNumber()),
-					BorderSizePixel = 0, ZIndex = 2,
-				}, stage))
-				play(dot, TweenInfo.new(rng:NextNumber(0.6, 1.4), quad, out), {
-					Position = UDim2.new(0.5, math.cos(a) * r2, 0.5, math.sin(a) * r2 * 0.6 - 50),
-					BackgroundTransparency = 1,
-				})
-			end
 		end
 
 		task.spawn(function()
@@ -1485,7 +1674,6 @@ do
 			end
 			task.wait(1.1)
 			if done then return end
-			burst(50)
 
 			-- 3. Ten hub hien ra
 			local function word(value, size, y, font)
@@ -1501,7 +1689,6 @@ do
 			local t2 = word("BLOX COMPANION v4", 12, 260, Enum.Font.GothamMedium)
 			task.wait(0.7)
 			if done then return end
-			burst(30)
 			task.wait(1.1)
 			if done then return end
 
@@ -1521,20 +1708,6 @@ do
 			task.wait(0.55)
 			if done then return end
 
-			-- 5. Hoa xanh xoay, co bong phan chieu
-			local big, spinBig = flower(stage, 74, 0, 2)
-			local mirror, spinMirror = flower(stage, 52, 0.75, 2)
-			big.Position = UDim2.new(0.5, 0, 0.5, -30)
-			mirror.Position = UDim2.new(0.5, 0, 0.5, 60)
-			local from = os.clock()
-			spinConn = RunService.RenderStepped:Connect(function()
-				local deg = (os.clock() - from) * 150
-				spinBig(deg)
-				spinMirror(-deg)
-			end)
-			local pop = make("UIScale", { Scale = 1.8 }, big)
-			play(pop, TweenInfo.new(1.4, quad, out), { Scale = 0.75 })
-			task.wait(1.5)
 			finish()
 		end)
 	end
