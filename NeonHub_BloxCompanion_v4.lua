@@ -682,16 +682,6 @@ addToggle(settingsTab, "Auto-Fix (AI Guard)", true, function(v)
 	GuardState.autoHeal = v
 	updateGuard()
 end)
-local colors = {
-	{ "Pha le", Color3.fromRGB(240, 130, 245) },
-	{ "Cyan",  Color3.fromRGB(0, 212, 255) },
-	{ "Hong",  Color3.fromRGB(255, 90, 180) },
-	{ "Xanh la", Color3.fromRGB(0, 230, 130) },
-	{ "Vang",  Color3.fromRGB(255, 196, 60) },
-}
-for _, c in ipairs(colors) do
-	addButton(settingsTab, "Mau: " .. c[1], function() applyTheme(c[2]) end)
-end
 addButton(settingsTab, "Tai lai avatar", function() loadHeadShot(false) end)
 
 ActiveTabName = "Home"
@@ -1084,14 +1074,14 @@ local lightPink, magenta = Color3.fromRGB(255, 225, 255), Color3.fromRGB(228, 95
 
 -- Ve mot vien pha le bang nhieu lat mong. Tra ve danh sach lat
 local function crystal(parent, cx, cy, deg, len, width, alpha, z)
-	local list, n = {}, 16
+	local list, n = {}, 26 -- nhieu lat hon cho canh min
 	local a = math.rad(deg)
 	local dx, dy = math.cos(a), math.sin(a)
 	for i = 1, n do
 		local u = (i - 0.5) / n -- 0 = goc, 1 = ngon
 		local w = width * (u < 0.6 and u / 0.6 or (1 - u) / 0.4)
 		local t = (u - 0.5) * len
-		local x, y, sx, sy = cx + dx * t, cy + dy * t, len / n + 1, math.max(1, w)
+		local x, y, sx, sy = cx + dx * t, cy + dy * t, len / n + 1.5, math.max(1, w)
 		local f = make("Frame", {
 			AnchorPoint = mid, Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.new(0, sx, 0, sy),
 			Rotation = deg, BorderSizePixel = 0, BackgroundColor3 = magenta:Lerp(lightPink, u),
@@ -1106,9 +1096,14 @@ end
 local function lotus(parent, k, alpha, z)
 	local groups = {}
 	local function add(x, y, deg, len, width, fromX, fromY, delay)
+		local holder = make("Frame", {
+			Position = UDim2.new(0.5, x * k, 0.5, y * k), Size = UDim2.new(0, 0, 0, 0),
+			BackgroundTransparency = 1, ZIndex = z,
+		}, parent)
 		table.insert(groups, {
-			pieces = crystal(parent, x * k, y * k, deg, len * k, width * k, alpha, z),
-			fromX = fromX * k, fromY = fromY * k, delay = delay,
+			holder = holder, scale = make("UIScale", {}, holder),
+			pieces = crystal(holder, 0, 0, deg, len * k, width * k, alpha, z),
+			x = x * k, y = y * k, fromX = fromX * k, fromY = fromY * k, delay = delay,
 		})
 	end
 	local function polar(off, r, len, width, delay)
@@ -1489,13 +1484,6 @@ do
 		notify("Xuc xac", "Ban do duoc so " .. math.random(1, 6))
 	end)
 
-	for _, c in ipairs({
-		{ "Do", Color3.fromRGB(255, 80, 90) }, { "Cam", Color3.fromRGB(255, 145, 50) },
-		{ "Xanh duong", Color3.fromRGB(80, 140, 255) }, { "Trang", Color3.fromRGB(235, 240, 255) },
-	}) do
-		addButton(settingsTab, "Mau: " .. c[1], function() applyTheme(c[2]) end)
-	end
-
 	task.spawn(function()
 		while ScreenGui.Parent do
 			if card.Visible then pcall(refresh) end
@@ -1650,15 +1638,6 @@ do
 		frame.BackgroundColor3 = white
 		make("UIGradient", { Color = ColorSequence.new(c1, c2), Rotation = rot }, frame)
 	end
-	local violet, navy = Color3.fromRGB(48, 16, 58), Color3.fromRGB(8, 10, 24)
-	paint(Main, Color3.fromRGB(16, 7, 24), Color3.fromRGB(0, 0, 0), 60)
-	paint(TopBar, violet, navy, 0)
-	paint(Sidebar, Color3.fromRGB(28, 12, 38), Color3.fromRGB(4, 3, 10), 90)
-	paint(GuardBar, violet, navy, 0)
-	paint(FloatHolder, violet, navy, 45)
-	TopBar.BackgroundTransparency = 0.1
-	Sidebar.BackgroundTransparency = 0.25
-
 	-- Vien neon
 	ms.Color = Theme.Accent
 	ms.Thickness = 1.8
@@ -1689,13 +1668,12 @@ do
 	local info = {
 		["Home"] = { "🏠", "Trang chu", 1 },
 		["Blox Fruits"] = { "🍎", "Blox Fruits", 2 },
-		["Khoe"] = { "🏆", "Goc khoe", 2 },
-		["Visual"] = { "👁", "Hien thi", 3 },
-		["Mau hinh"] = { "🎨", "Bo loc mau", 4 },
-		["Tien ich"] = { "🧰", "Tien ich", 5 },
-		["Settings"] = { "⚙", "Cai dat", 6 },
+		["Khoe"] = { "🏆", "Goc khoe", 3 },
+		["Visual"] = { "👁", "Hien thi", 4 },
+		["Mau hinh"] = { "🎨", "Bo loc mau", 5 },
+		["Tien ich"] = { "🧰", "Tien ich", 6 },
+		["Settings"] = { "⚙", "Cai dat", 7 },
 	}
-	local off = Color3.fromRGB(45, 30, 62)
 	for name, data in pairs(info) do
 		local btn, page = TabBtns[name], Tabs[name]
 		btn.Text = ""
@@ -1719,7 +1697,7 @@ do
 		local function refresh()
 			local on = page.Visible
 			bar.Visible = on
-			badge.BackgroundColor3 = on and Theme.Accent or off
+			badge.BackgroundColor3 = on and Theme.Accent or Theme.OffPill
 			label.TextColor3 = on and Theme.Text or Theme.SubText
 			label.Font = on and Enum.Font.GothamBold or Enum.Font.GothamMedium
 			if on then header.Text = data[1] .. "  " .. data[2] end
@@ -1728,6 +1706,157 @@ do
 		track(page:GetPropertyChangedSignal("Visible"):Connect(refresh))
 		refresh()
 	end
+
+	-- ----- TRANG TRI -----
+	Main:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0, 16)
+	local tints = {} -- cac nen gradient doi theo mau giao dien
+	local function tint(frame, sat1, val1, sat2, val2, rot)
+		frame.BackgroundColor3 = white
+		local g = make("UIGradient", { Rotation = rot }, frame)
+		table.insert(tints, { g, sat1, val1, sat2, val2 })
+	end
+	tint(Main, 0.65, 0.16, 0.5, 0.04, 55)
+	tint(TopBar, 0.7, 0.3, 0.6, 0.1, 0)
+	tint(Sidebar, 0.65, 0.17, 0.5, 0.06, 90)
+	tint(GuardBar, 0.7, 0.28, 0.6, 0.1, 0)
+	tint(FloatHolder, 0.7, 0.3, 0.6, 0.1, 45)
+	TopBar.BackgroundTransparency = 0.05
+	Sidebar.BackgroundTransparency = 0.25
+
+	local topLine = make("Frame", {
+		Position = UDim2.new(0, 0, 0, 39), Size = UDim2.new(1, 0, 0, 2),
+		BackgroundColor3 = Theme.Accent, BorderSizePixel = 0,
+	}, Main)
+	make("UIGradient", { Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0),
+		NumberSequenceKeypoint.new(1, 1) }) }, topLine)
+
+	-- Bo goc va do bong nhe cho cac the
+	for _, page in pairs(Tabs) do
+		for _, item in ipairs(page:GetChildren()) do
+			if item:IsA("GuiObject") then
+				local c = item:FindFirstChildOfClass("UICorner") or make("UICorner", {}, item)
+				c.CornerRadius = UDim.new(0, 10)
+				make("UIGradient", { Rotation = 90,
+					Color = ColorSequence.new(white, Color3.fromRGB(200, 196, 214)) }, item)
+			end
+		end
+	end
+
+	-- Doi mau: ap dung cho toan bo giao dien
+	local function palette(accent)
+		local h, s = accent:ToHSV()
+		return h, s, {
+			Accent = accent,
+			Card = Color3.fromHSV(h, s * 0.55, 0.19),
+			Sidebar = Color3.fromHSV(h, s * 0.6, 0.11),
+			OffPill = Color3.fromHSV(h, s * 0.45, 0.3),
+			Stroke = Color3.fromHSV(h, s * 0.45, 0.32),
+		}
+	end
+	local baseApply = applyTheme
+	applyTheme = function(accent)
+		local old = {}
+		for key, value in pairs(Theme) do old[key] = value end
+		local h, s, new = palette(accent)
+		baseApply(accent)
+		for key, value in pairs(new) do Theme[key] = value end
+		for _, o in ipairs(ScreenGui:GetDescendants()) do
+			local prop = o:IsA("UIStroke") and "Color" or (o:IsA("GuiObject") and "BackgroundColor3")
+			if prop and not o:GetAttribute("KeepColor") then
+				for key in pairs(new) do
+					if o[prop] == old[key] then o[prop] = new[key]; break end
+				end
+			end
+			if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.TextColor3 == old.Accent then
+				o.TextColor3 = accent
+			end
+		end
+		for _, t in ipairs(tints) do
+			t[1].Color = ColorSequence.new(
+				Color3.fromHSV(h, s * t[2], t[3]), Color3.fromHSV(h, s * t[4], t[5]))
+		end
+		for name, page in pairs(Tabs) do
+			local btn = TabBtns[name]
+			btn.BackgroundColor3 = Theme.Card
+			for _, child in ipairs(btn:GetChildren()) do
+				if child:IsA("TextLabel") and child.Size.X.Offset == 26 then
+					child.BackgroundColor3 = page.Visible and accent or Theme.OffPill
+				end
+			end
+		end
+	end
+
+	-- Bang chon mau
+	local swatches = make("Frame", { Size = UDim2.new(1, -8, 0, 82), BackgroundColor3 = Theme.Card }, settingsTab)
+	corner(swatches, UDim.new(0, 10))
+	make("UIGridLayout", {
+		CellSize = UDim2.new(0, 30, 0, 30), CellPadding = UDim2.new(0, 12, 0, 10),
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
+	}, swatches)
+	local colors = {
+		Color3.fromRGB(255, 120, 180), Color3.fromRGB(240, 130, 245), Color3.fromRGB(150, 120, 255),
+		Color3.fromRGB(80, 140, 255), Color3.fromRGB(0, 212, 255), Color3.fromRGB(0, 230, 130),
+		Color3.fromRGB(255, 196, 60), Color3.fromRGB(255, 145, 50), Color3.fromRGB(255, 80, 90),
+		Color3.fromRGB(200, 210, 235),
+	}
+	local rings = {}
+	local function choose(i)
+		applyTheme(colors[i])
+		for j, ring in ipairs(rings) do ring.Transparency = (i == j) and 0 or 1 end
+		pcall(function() writefile("NeonHub_color.txt", tostring(i)) end)
+	end
+	for i, color in ipairs(colors) do
+		local dot = make("TextButton", { Text = "", BackgroundColor3 = color, LayoutOrder = i }, swatches)
+		dot:SetAttribute("KeepColor", true)
+		corner(dot)
+		rings[i] = make("UIStroke", { Color = white, Thickness = 2.5, Transparency = 1,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, dot)
+		rings[i]:SetAttribute("KeepColor", true)
+		track(dot.MouseButton1Click:Connect(function() choose(i) end))
+	end
+
+	-- Hoa anh dao roi trong cua so
+	local layer = make("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 5 }, Main)
+	local flakes, random = {}, Random.new()
+	for i = 1, 18 do
+		local size = random:NextInteger(8, 13)
+		local petal = make("Frame", {
+			Size = UDim2.new(0, size, 0, math.floor(size * 0.65)), BorderSizePixel = 0,
+			BackgroundColor3 = white, AnchorPoint = Vector2.new(0.5, 0.5),
+		}, layer)
+		petal:SetAttribute("KeepColor", true)
+		corner(petal, UDim.new(0.8, 0))
+		make("UIGradient", { Color = ColorSequence.new(
+			Color3.fromRGB(255, 225, 238), Color3.fromRGB(255, 130, 180)) }, petal)
+		flakes[i] = {
+			f = petal, x = random:NextNumber(0.05, 0.95), y = random:NextNumber(0.03, 0.95),
+			speed = random:NextNumber(0.05, 0.12), phase = random:NextNumber(0, 6.28),
+		}
+	end
+	track(RunService.RenderStepped:Connect(function(dt)
+		if not (Main.Visible and layer.Visible) then return end
+		local now = os.clock()
+		for _, p in ipairs(flakes) do
+			p.y = p.y + p.speed * dt
+			p.x = p.x - 0.015 * dt
+			if p.y > 0.96 then p.y = 0.03; p.x = random:NextNumber(0.08, 0.95) end
+			if p.x < 0.04 then p.x = 0.95 end
+			p.f.Position = UDim2.new(p.x + math.sin(now + p.phase) * 0.015, 0, p.y, 0)
+			p.f.Rotation = (now * 40 + p.phase * 57) % 360
+			-- mo dan o mep tren va duoi
+			local edge = math.min(1, (p.y - 0.03) * 8, (0.96 - p.y) * 8)
+			p.f.BackgroundTransparency = 1 - 0.8 * math.max(0, edge)
+		end
+	end))
+	addToggle(settingsTab, "Hoa anh dao roi", true, function(v) layer.Visible = v end)
+
+	local first = 2
+	pcall(function()
+		if isfile("NeonHub_color.txt") then first = tonumber(readfile("NeonHub_color.txt")) or 2 end
+	end)
+	choose(colors[first] and first or 2)
 
 	-- ----- INTRO -----
 	local running = false
@@ -1748,14 +1877,14 @@ do
 
 		local center = make("Frame", {
 			AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.new(0, 360, 0, 300), BackgroundTransparency = 1,
+			Size = UDim2.new(0, 540, 0, 400), BackgroundTransparency = 1,
 		}, root)
 		local cam = workspace.CurrentCamera
 		local view = cam and cam.ViewportSize or Vector2.new(1280, 720)
-		make("UIScale", { Scale = math.clamp(math.min(view.X / 400, view.Y / 340), 0.5, 1.5) }, center)
+		make("UIScale", { Scale = math.clamp(math.min(view.X / 560, view.Y / 420), 0.4, 1.8) }, center)
 
 		local stage = make("Frame", {
-			AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, 0),
+			AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0, 200),
 			Size = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 1,
 		}, center)
 
@@ -1769,6 +1898,31 @@ do
 			for i, f in ipairs(hidden) do f.Visible = was[i] end
 			notify("Neon Hub v4", "Da tai xong!")
 		end
+
+		-- Thanh loading: chay cung thoi gian voi intro
+		local DURATION = 4.35
+		local track_ = corner(make("Frame", {
+			Position = UDim2.new(0.5, -80, 0, 368), Size = UDim2.new(0, 160, 0, 4),
+			BackgroundColor3 = Color3.fromRGB(40, 30, 55), BorderSizePixel = 0,
+		}, center))
+		local fill = corner(make("Frame", {
+			Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = white, BorderSizePixel = 0,
+		}, track_))
+		make("UIGradient", { Color = ColorSequence.new(magenta, lightPink) }, fill)
+		local loadLbl = make("TextLabel", {
+			Position = UDim2.new(0, 0, 0, 378), Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1,
+			Text = "Dang tai... 0%", TextColor3 = lightPink, Font = Enum.Font.GothamMedium, TextSize = 10,
+		}, center)
+		play(fill, TweenInfo.new(DURATION, linear), { Size = UDim2.new(1, 0, 1, 0) })
+		task.spawn(function()
+			local from = os.clock()
+			while not done and ScreenGui.Parent do
+				local pct = math.min(100, math.floor((os.clock() - from) / DURATION * 100))
+				local step = pct < 35 and "Dang tai giao dien" or (pct < 70 and "Dang tai chuc nang" or "Sap xong")
+				loadLbl.Text = step .. "... " .. pct .. "%"
+				task.wait(0.05)
+			end
+		end)
 
 		task.spawn(function()
 			-- 1. Hai dom sang quet vao giua
@@ -1791,7 +1945,7 @@ do
 					Image = INTRO_IMAGE, AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, -30),
 					Size = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit,
 				}, stage)
-				play(img, TweenInfo.new(0.8, back, out), { Size = UDim2.new(0, 220, 0, 220) })
+				play(img, TweenInfo.new(0.8, back, out), { Size = UDim2.new(0, 340, 0, 340) })
 				local total = SHEET_COLS * SHEET_ROWS
 				if total > 1 then
 					local w, h = SHEET_PIXELS / SHEET_COLS, SHEET_PIXELS / SHEET_ROWS
@@ -1806,17 +1960,25 @@ do
 					end)
 				end
 			else
-				groups = lotus(stage, 1, 0, 1)
+				groups = lotus(stage, 1.6, 0, 1)
+				local quint = Enum.EasingStyle.Quint
 				for _, g in ipairs(groups) do
+					-- bay vao tu gan hon va no dan ra
+					local info = TweenInfo.new(1.25, quint, out, 0, false, g.delay)
+					g.holder.Position = UDim2.new(0.5, g.x + g.fromX * 0.45, 0.5, g.y + g.fromY * 0.45)
+					g.scale.Scale = 0.2
+					play(g.holder, info, { Position = UDim2.new(0.5, g.x, 0.5, g.y) })
+					play(g.scale, info, { Scale = 1 })
 					for _, p in ipairs(g.pieces) do
-						p.f.Position = UDim2.new(0.5, p.x + g.fromX, 0.5, p.y + g.fromY)
 						p.f.BackgroundTransparency = 1
-						play(p.f, TweenInfo.new(0.7, back, out, 0, false, g.delay),
-							{ Position = UDim2.new(0.5, p.x, 0.5, p.y), BackgroundTransparency = 0 })
+						play(p.f, TweenInfo.new(0.9, sine, out, 0, false, g.delay), { BackgroundTransparency = 0 })
 					end
 				end
+				-- ca doa sen "tho" nhe trong luc cho
+				local breathe = make("UIScale", {}, stage)
+				play(breathe, TweenInfo.new(1.1, sine, inOut, -1, true, 1.6), { Scale = 1.045 })
 			end
-			task.wait(1.1)
+			task.wait(1.8)
 			if done then return end
 
 			-- 3. Ten hub hien ra
@@ -1829,27 +1991,24 @@ do
 				play(l, TweenInfo.new(0.5, quad, out), { TextTransparency = 0, Position = UDim2.new(0, 0, 0, y) })
 				return l
 			end
-			local t1 = word("NEON HUB", 32, 222, Enum.Font.GothamBlack)
-			local t2 = word("BLOX COMPANION v4", 12, 260, Enum.Font.GothamMedium)
-			task.wait(0.7)
-			if done then return end
-			task.wait(1.1)
+			local t1 = word("NEON HUB", 28, 306, Enum.Font.GothamBlack)
+			local t2 = word("BLOX COMPANION v4", 11, 340, Enum.Font.GothamMedium)
+			task.wait(1.4)
 			if done then return end
 
 			-- 4. Thu lai va bien mat
-			local fold = TweenInfo.new(0.4, quad, Enum.EasingDirection.In)
+			local fold = TweenInfo.new(0.65, Enum.EasingStyle.Cubic, inOut)
 			for _, g in ipairs(groups) do
+				play(g.holder, fold, { Position = UDim2.new(0.5, g.x * 0.1, 0.5, g.y * 0.4) })
+				play(g.scale, fold, { Scale = 0.1 })
 				for _, p in ipairs(g.pieces) do
-					play(p.f, fold, {
-						Position = UDim2.new(0.5, p.x * 0.08, 0.5, p.y * 0.5),
-						Size = UDim2.new(0, p.w * 0.2, 0, p.h * 0.2), BackgroundTransparency = 1,
-					})
+					play(p.f, fold, { BackgroundTransparency = 1 })
 				end
 			end
 			if img then play(img, fold, { Size = UDim2.new(0, 0, 0, 0), ImageTransparency = 1 }) end
 			play(t1, fold, { TextTransparency = 1 })
 			play(t2, fold, { TextTransparency = 1 })
-			task.wait(0.55)
+			task.wait(0.7)
 			if done then return end
 
 			finish()
