@@ -519,12 +519,14 @@ local function addToggle(parent, text, default, cb)
 
 	table.insert(ThemeRegistry.toggles, { pill = pill, isOn = function() return state end })
 
-	track(pill.MouseButton1Click:Connect(function()
-		state = not state
+	local function setState(v)
+		state = v
 		tween(pill, { BackgroundColor3 = state and Theme.Accent or Theme.OffPill })
 		tween(knob, { Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7) })
 		pcall(cb, state)
-	end))
+	end
+	track(pill.MouseButton1Click:Connect(function() setState(not state) end))
+	return setState
 end
 
 local function addSlider(parent, text, minVal, maxVal, defaultVal, cb)
@@ -864,6 +866,8 @@ do
 	end)
 end
 
+local setBoost, runStrip -- dung cho nut MAX FPS
+
 -- Giam lag: tat hieu ung hat, khoi, lua, blur, bloom
 do
 	local kinds = { "ParticleEmitter", "Trail", "Beam", "Smoke", "Fire", "Sparkles",
@@ -956,7 +960,7 @@ do
 		end)
 	end
 
-	addToggle(visualTab, "Giam lag (FPS Boost)", false, function(v)
+	setBoost = addToggle(visualTab, "Giam lag (FPS Boost)", false, function(v)
 		switch(v)
 		applyVisuals()
 	end)
@@ -993,7 +997,7 @@ do
 		end
 	end
 
-	addButton(visualTab, "Sieu muot (tat: vao lai game)", function()
+	runStrip = function()
 		if active then return end
 		active = true
 		track(workspace.DescendantAdded:Connect(function(o) task.defer(pcall, strip, o) end))
@@ -1004,7 +1008,8 @@ do
 			end
 			notify("Sieu muot", "Da xong, xem FPS o tab Home")
 		end)
-	end)
+	end
+	addButton(visualTab, "Sieu muot (tat: vao lai game)", runStrip)
 end
 
 -- Tien ich: FPS tren thanh, dong ho, nhac nghi, vao lai game
@@ -1498,6 +1503,145 @@ do
 		end
 	end)
 	ScreenGui.Destroying:Connect(function() photo(false) end)
+end
+
+-- ===== XOA HIEU UNG BIEN =====
+do
+	local on, wasBoost = false, false
+	local saved = {}
+	local function set(obj, prop, value)
+		local old = saved[obj] or {}
+		saved[obj] = old
+		if old[prop] == nil then old[prop] = obj[prop] end
+		if obj[prop] ~= value then obj[prop] = value end
+	end
+	-- Game doi thoi tiet khi ra bien nen phai xoa lai moi giay
+	local function clean()
+		for _, root in ipairs({ Lighting, workspace:FindFirstChildOfClass("Terrain") }) do
+			for _, o in ipairs(root:GetChildren()) do
+				if o:IsA("Clouds") then
+					set(o, "Enabled", false)
+				elseif o:IsA("Atmosphere") then
+					set(o, "Density", 0)
+					set(o, "Haze", 0)
+					set(o, "Glare", 0)
+				end
+			end
+		end
+	end
+	local function restore()
+		for obj, props in pairs(saved) do
+			for prop, value in pairs(props) do pcall(function() obj[prop] = value end) end
+		end
+		table.clear(saved)
+	end
+
+	addToggle(visualTab, "Xoa hieu ung bien (san sea)", false, function(v)
+		on = v
+		if v then
+			wasBoost = GuardState.lagBoost
+			if not wasBoost then setBoost(true) end
+			pcall(clean)
+		else
+			restore()
+			if not wasBoost then setBoost(false) end
+		end
+	end)
+	task.spawn(function()
+		while ScreenGui.Parent do
+			if on then pcall(clean) end
+			task.wait(1)
+		end
+	end)
+	ScreenGui.Destroying:Connect(function()
+		on = false
+		restore()
+	end)
+end
+
+-- ===== MAX FPS =====
+addButton(visualTab, "MAX FPS (tat: vao lai game)", function()
+	setBoost(true)
+	runStrip()
+	pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
+	pcall(function() setfpscap(60) end)
+	pcall(function() sethiddenproperty(workspace.Terrain, "Decoration", false) end)
+	for _, effect in ipairs(Lighting:GetChildren()) do
+		if effect:IsA("PostEffect") and effect.Name ~= "NeonHubColor" then effect.Enabled = false end
+	end
+	notify("MAX FPS", "Dang ha do hoa, cho vai giay")
+end)
+
+-- ===== MAY NGHE NHAC =====
+do
+	local page = Tabs["Tien ich"]
+	local sound = make("Sound", { Name = "NeonHubMusic", Looped = true, Volume = 0.5 },
+		game:GetService("SoundService"))
+	local box = make("TextBox", {
+		Size = UDim2.new(1, -8, 0, 32), BackgroundColor3 = Theme.Card, Text = "nhac_chill.mp3",
+		PlaceholderText = "Nhac: nhap ID hoac ten file .mp3", PlaceholderColor3 = Theme.SubText,
+		TextColor3 = Theme.Text, Font = Enum.Font.GothamMedium, TextSize = 11.5, ClearTextOnFocus = false,
+	}, page)
+	corner(box, UDim.new(0, 7))
+	local status = addLabel(page, "Nhac: chua phat")
+	local request = 0
+
+	addButton(page, "Phat nhac", function()
+		local input = box.Text:match("^%s*(.-)%s*$")
+		local id
+		if input:lower():match("%.mp3$") or input:lower():match("%.ogg$") then
+			-- File tren may, nam trong thu muc workspace cua executor
+			local ok, asset = pcall(function()
+				assert(isfile(input))
+				return getcustomasset(input)
+			end)
+			if not ok then
+				status.Text = "  Khong thay file hoac may khong ho tro"
+				return
+			end
+			id = asset
+		else
+			local digits = input:match("%d+")
+			if not digits then
+				status.Text = "  Nhap ID hoac ten file truoc da"
+				return
+			end
+			id = "rbxassetid://" .. digits
+		end
+		request = request + 1
+		local mine = request
+		sound:Stop()
+		sound.SoundId = id
+		sound:Play()
+		status.Text = "  Dang tai nhac..."
+		task.spawn(function()
+			for _ = 1, 16 do
+				task.wait(0.5)
+				if mine ~= request then return end
+				if sound.IsLoaded and sound.TimeLength > 0 then
+					status.Text = "  Dang phat"
+					return
+				end
+			end
+			status.Text = "  Khong phat duoc (ID bi khoa hoac sai)"
+		end)
+	end)
+	addButton(page, "Tam dung / Tiep tuc", function()
+		if sound.IsPlaying then
+			sound:Pause()
+			status.Text = "  Da tam dung"
+		elseif sound.SoundId ~= "" then
+			sound:Resume()
+			status.Text = "  Dang phat"
+		end
+	end)
+	addButton(page, "Tat nhac", function()
+		request = request + 1
+		sound:Stop()
+		status.Text = "  Nhac: da tat"
+	end)
+	addSlider(page, "Am luong (%)", 0, 100, 50, function(v) sound.Volume = v / 100 end)
+	ScreenGui.Destroying:Connect(function() sound:Destroy() end)
 end
 
 -- ===== GIAO DIEN + INTRO ANIME =====
