@@ -23,10 +23,10 @@ local function track(conn)
 end
 
 local Theme = {
-	Bg      = Color3.fromRGB(14, 15, 22),
-	Sidebar = Color3.fromRGB(20, 22, 31),
-	Card    = Color3.fromRGB(27, 29, 40),
-	Accent  = Color3.fromRGB(0, 212, 255),
+	Bg      = Color3.fromRGB(4, 3, 8),
+	Sidebar = Color3.fromRGB(15, 10, 22),
+	Card    = Color3.fromRGB(28, 18, 40),
+	Accent  = Color3.fromRGB(240, 130, 245),
 	Text    = Color3.fromRGB(240, 244, 255),
 	SubText = Color3.fromRGB(150, 160, 180),
 	OffPill = Color3.fromRGB(55, 58, 75),
@@ -681,6 +681,7 @@ addToggle(settingsTab, "Auto-Fix (AI Guard)", true, function(v)
 	updateGuard()
 end)
 local colors = {
+	{ "Pha le", Color3.fromRGB(240, 130, 245) },
 	{ "Cyan",  Color3.fromRGB(0, 212, 255) },
 	{ "Hong",  Color3.fromRGB(255, 90, 180) },
 	{ "Xanh la", Color3.fromRGB(0, 230, 130) },
@@ -1073,18 +1074,115 @@ local function corner(o, r)
 	return o
 end
 
--- Canh hoa anh dao roi
+-- ===== SEN PHA LE + HOA XANH =====
+local lightPink, magenta = Color3.fromRGB(255, 225, 255), Color3.fromRGB(228, 95, 240)
+
+-- Ve mot vien pha le bang nhieu lat mong. Tra ve danh sach lat
+local function crystal(parent, cx, cy, deg, len, width, alpha, z)
+	local list, n = {}, 16
+	local a = math.rad(deg)
+	local dx, dy = math.cos(a), math.sin(a)
+	for i = 1, n do
+		local u = (i - 0.5) / n -- 0 = goc, 1 = ngon
+		local w = width * (u < 0.6 and u / 0.6 or (1 - u) / 0.4)
+		local t = (u - 0.5) * len
+		local x, y, sx, sy = cx + dx * t, cy + dy * t, len / n + 1, math.max(1, w)
+		local f = make("Frame", {
+			AnchorPoint = mid, Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.new(0, sx, 0, sy),
+			Rotation = deg, BorderSizePixel = 0, BackgroundColor3 = magenta:Lerp(lightPink, u),
+			BackgroundTransparency = alpha, ZIndex = z,
+		}, parent)
+		table.insert(list, { f = f, x = x, y = y, w = sx, h = sy })
+	end
+	return list
+end
+
+-- Doa sen: moi phan tu la mot nhom lat { pieces, fromX, fromY, delay }
+local function lotus(parent, k, alpha, z)
+	local groups = {}
+	local function add(x, y, deg, len, width, fromX, fromY, delay)
+		table.insert(groups, {
+			pieces = crystal(parent, x * k, y * k, deg, len * k, width * k, alpha, z),
+			fromX = fromX * k, fromY = fromY * k, delay = delay,
+		})
+	end
+	local function polar(off, r, len, width, delay)
+		local a = math.rad(-90 + off)
+		add(math.cos(a) * r, math.sin(a) * r, -90 + off, len, width, off < 0 and -260 or 260, -30, delay)
+	end
+	add(0, -74, -90, 112, 30, 0, -220, 0.3)
+	for _, s in ipairs({ -1, 1 }) do
+		polar(28 * s, 66, 92, 23, 0.2)
+		polar(54 * s, 70, 92, 23, 0.1)
+		polar(76 * s, 66, 78, 19, 0)
+		polar(38 * s, 130, 24, 10, 0.4)
+		polar(62 * s, 128, 26, 10, 0.5)
+		-- day leo hai ben
+		local pts = { { 4, 8 }, { 40, 4 }, { 78, 8 }, { 112, 15 }, { 138, 14 }, { 158, 6 } }
+		for i = 1, #pts - 1 do
+			local x1, y1, x2, y2 = pts[i][1] * s, pts[i][2], pts[i + 1][1] * s, pts[i + 1][2]
+			local mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+			add(mx, my, math.deg(math.atan2(y2 - y1, x2 - x1)), math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2) + 12, 6, 200 * s, 0, 0.35)
+			if i > 1 then -- gai
+				local up = (i % 2 == 0) and -1 or 1
+				local deg = (s == 1) and 40 * up or 180 - 40 * up
+				add(x1 + 8 * s, y1 + 8 * up, deg, 24, 6, 200 * s, 0, 0.45)
+			end
+		end
+	end
+	add(0, 38, 90, 46, 15, 0, 180, 0.4)
+	return groups
+end
+
+-- Hoa 5 canh phat sang; tra ve khung va ham xoay(goc)
+local function flower(parent, size, alpha, z)
+	local holder = make("Frame", {
+		AnchorPoint = mid, Size = UDim2.new(0, size, 0, size), BackgroundTransparency = 1, ZIndex = z,
+	}, parent)
+	local blue = Color3.fromRGB(120, 180, 255)
+	for i = 1, 4 do
+		corner(make("Frame", {
+			AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0.5 + i * 0.3, 0, 0.5 + i * 0.3, 0), BorderSizePixel = 0,
+			BackgroundColor3 = blue, BackgroundTransparency = math.min(1, 0.86 + i * 0.025 + alpha * 0.1),
+		}, holder))
+	end
+	local leaves = {}
+	for i = 1, 5 do
+		leaves[i] = corner(make("Frame", {
+			AnchorPoint = mid, Size = UDim2.new(0, size * 0.42, 0, size * 0.26), BorderSizePixel = 0,
+			BackgroundColor3 = Color3.fromRGB(215, 238, 255), BackgroundTransparency = alpha, ZIndex = 2,
+		}, holder))
+	end
+	local function spin(offset)
+		for i, leaf in ipairs(leaves) do
+			local deg = offset + i * 72
+			local a = math.rad(deg)
+			leaf.Position = UDim2.new(0.5, math.cos(a) * size * 0.27, 0.5, math.sin(a) * size * 0.27)
+			leaf.Rotation = deg
+		end
+	end
+	spin(0)
+	return holder, spin
+end
+
+-- Hat sang hong va hoa xanh nho troi len
 local function petals(parent, count, z)
-	for _ = 1, count do
-		local x = rng:NextNumber(0, 1)
-		local p = corner(make("Frame", {
-			Size = UDim2.new(0, rng:NextInteger(6, 11), 0, rng:NextInteger(4, 7)),
-			Position = UDim2.new(x, 0, -0.08, 0), Rotation = rng:NextInteger(0, 360),
-			BackgroundColor3 = pink, BackgroundTransparency = rng:NextNumber(0.2, 0.6),
-			BorderSizePixel = 0, ZIndex = z,
-		}, parent))
-		play(p, TweenInfo.new(rng:NextNumber(2.5, 6), linear, out, -1, false, rng:NextNumber(0, 2)),
-			{ Position = UDim2.new(x - rng:NextNumber(0.1, 0.35), 0, 1.08, 0), Rotation = p.Rotation + 360 })
+	for i = 1, count do
+		local x = rng:NextNumber(0.02, 0.98)
+		local p
+		if i % 5 == 0 then
+			p = flower(parent, rng:NextInteger(9, 15), 0.3, z)
+		else
+			local d = rng:NextInteger(2, 5)
+			p = corner(make("Frame", {
+				Size = UDim2.new(0, d, 0, d), BackgroundColor3 = magenta:Lerp(lightPink, rng:NextNumber()),
+				BackgroundTransparency = rng:NextNumber(0.1, 0.6), BorderSizePixel = 0, ZIndex = z,
+			}, parent))
+		end
+		p.Position = UDim2.new(x, 0, 1.08, 0)
+		play(p, TweenInfo.new(rng:NextNumber(3, 7), linear, out, -1, false, rng:NextNumber(0, 3)),
+			{ Position = UDim2.new(x + rng:NextNumber(-0.1, 0.1), 0, -0.08, 0) })
 	end
 end
 
@@ -1095,8 +1193,9 @@ do
 	local layer = make("Frame", {
 		Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 0,
 	}, Main)
-	petals(layer, 16, 0)
-	addToggle(fxTab, "Hoa anh dao roi", true, function(v) layer.Visible = v end)
+	lotus(layer, 0.8, 0.9, 0) -- hinh chim mo phia sau
+	petals(layer, 20, 0)
+	addToggle(fxTab, "Hat sang + hoa pha le", true, function(v) layer.Visible = v end)
 
 	-- 2. Theme cau vong
 	local rainbow, before = false, Theme.Accent
@@ -1164,6 +1263,15 @@ do
 	end)
 end
 
+-- Hoa xanh xoay tren thanh tieu de
+do
+	local holder, spin = flower(TopBar, 18, 0, 2)
+	holder.Position = UDim2.new(1, -90, 0.5, 0)
+	track(RunService.RenderStepped:Connect(function()
+		if Main.Visible then spin(os.clock() * 70) end
+	end))
+end
+
 -- The chao mung co avatar o tab Home
 do
 	local card = make("Frame", {
@@ -1197,10 +1305,10 @@ do
 		frame.BackgroundColor3 = white
 		make("UIGradient", { Color = ColorSequence.new(c1, c2), Rotation = rot }, frame)
 	end
-	local violet, navy = Color3.fromRGB(46, 24, 76), Color3.fromRGB(12, 30, 52)
-	paint(Main, Color3.fromRGB(26, 16, 48), Color3.fromRGB(8, 10, 18), 45)
+	local violet, navy = Color3.fromRGB(48, 16, 58), Color3.fromRGB(8, 10, 24)
+	paint(Main, Color3.fromRGB(16, 7, 24), Color3.fromRGB(0, 0, 0), 60)
 	paint(TopBar, violet, navy, 0)
-	paint(Sidebar, Color3.fromRGB(28, 20, 50), Color3.fromRGB(12, 18, 30), 90)
+	paint(Sidebar, Color3.fromRGB(28, 12, 38), Color3.fromRGB(4, 3, 10), 90)
 	paint(GuardBar, violet, navy, 0)
 	paint(FloatHolder, violet, navy, 45)
 	TopBar.BackgroundTransparency = 0.1
@@ -1280,205 +1388,153 @@ do
 
 		local root = make("TextButton", {
 			Size = UDim2.new(1, 0, 1, 120), Position = UDim2.new(0, 0, 0, -60),
-			BackgroundColor3 = white, Text = "", AutoButtonColor = false,
+			BackgroundColor3 = black, Text = "", AutoButtonColor = false,
 			ClipsDescendants = true, ZIndex = 50,
 		}, ScreenGui)
-		make("UIGradient", { Rotation = 90, Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 2, 20)),
-			ColorSequenceKeypoint.new(0.6, Color3.fromRGB(52, 10, 58)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 3, 18)) }) }, root)
-
-		-- Duong toc do
-		for i = 1, 30 do
-			local a = math.rad(i * 12 + rng:NextNumber(-4, 4))
-			local function at(r) return UDim2.new(0.5, math.cos(a) * r, 0.45, math.sin(a) * r) end
-			local l = make("Frame", {
-				AnchorPoint = mid, Position = at(150), Rotation = math.deg(a), BorderSizePixel = 0,
-				Size = UDim2.new(0, rng:NextInteger(60, 150), 0, rng:NextInteger(1, 3)),
-				BackgroundColor3 = (i % 3 == 0) and purple or Theme.Accent,
-			}, root)
-			make("UIGradient", { Transparency = NumberSequence.new(1, 0.2) }, l)
-			play(l, TweenInfo.new(rng:NextNumber(0.35, 0.7), quad, Enum.EasingDirection.In, -1, false,
-				rng:NextNumber(0, 0.4)), { Position = at(650) })
-		end
 
 		local center = make("Frame", {
 			AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, 0),
-			Size = UDim2.new(0, 360, 0, 350), BackgroundTransparency = 1,
+			Size = UDim2.new(0, 360, 0, 300), BackgroundTransparency = 1,
 		}, root)
 		local cam = workspace.CurrentCamera
 		local view = cam and cam.ViewportSize or Vector2.new(1280, 720)
-		make("UIScale", { Scale = math.clamp(math.min(view.X / 380, view.Y / 380), 0.5, 1.4) }, center)
+		make("UIScale", { Scale = math.clamp(math.min(view.X / 400, view.Y / 340), 0.5, 1.5) }, center)
 
 		local stage = make("Frame", {
-			AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0, 120),
-			Size = UDim2.new(0, 240, 0, 240), BackgroundTransparency = 1,
+			AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, 0),
+			Size = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 1,
 		}, center)
-		local pop = make("UIScale", { Scale = 2.4 }, stage)
-		play(pop, TweenInfo.new(0.7, back, out), { Scale = 1 })
-
-		local function shape(x, y, w, h, color, rot, round, parent)
-			local f = make("Frame", {
-				AnchorPoint = mid, Position = UDim2.new(0, x, 0, y), Size = UDim2.new(0, w, 0, h),
-				BackgroundColor3 = color, Rotation = rot or 0, BorderSizePixel = 0,
-			}, parent or stage)
-			if round then corner(f, UDim.new(0, round)) end
-			return f
-		end
-
-		if INTRO_IMAGE ~= "" then
-			local img = make("ImageLabel", {
-				Image = INTRO_IMAGE, Size = UDim2.new(1, 0, 1, 0),
-				BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit,
-			}, stage)
-			local total = SHEET_COLS * SHEET_ROWS
-			if total > 1 then
-				local w, h = SHEET_PIXELS / SHEET_COLS, SHEET_PIXELS / SHEET_ROWS
-				img.ImageRectSize = Vector2.new(w, h)
-				task.spawn(function()
-					local n = 0
-					while img.Parent do
-						img.ImageRectOffset = Vector2.new((n % SHEET_COLS) * w, math.floor(n / SHEET_COLS) * h)
-						n = (n + 1) % total
-						task.wait(1 / SHEET_FPS)
-					end
-				end)
-			end
-		else
-			-- Trang do + quang sang
-			for i = 3, 1, -1 do
-				local glow = shape(120, 105, 150 + i * 28, 150 + i * 28, Color3.fromRGB(255, 50, 90), 0, 999)
-				glow.BackgroundTransparency = 0.78 + i * 0.05
-				play(glow, TweenInfo.new(0.8, sine, inOut, -1, true, i * 0.15),
-					{ Size = UDim2.new(0, 165 + i * 32, 0, 165 + i * 32) })
-			end
-			paint(shape(120, 105, 150, 150, white, 0, 999), Color3.fromRGB(255, 190, 170), Color3.fromRGB(230, 40, 80), 90)
-
-			-- Kiem si bong dem (nhan vat tu thiet ke)
-			local ink = Color3.fromRGB(10, 5, 18)
-			local scarf = Color3.fromRGB(235, 30, 70)
-			for i = 1, 5 do -- khan bay
-				local s = shape(132 + i * 17, 98 - i * 2, 24, 13 - i * 1.5, scarf, -8, 5)
-				play(s, TweenInfo.new(0.28, sine, inOut, -1, true, i * 0.07),
-					{ Position = UDim2.new(0, 132 + i * 17, 0, 98 - i * 2 + i * 4), Rotation = 14 })
-			end
-			shape(120, 68, 36, 38, ink, 0, 18) -- dau
-			for i, v in ipairs({ { 102, 56, -30 }, { 110, 47, 15 }, { 123, 45, 40 }, { 136, 51, 10 }, { 143, 64, 35 } }) do
-				shape(v[1], v[2], 17 - i % 2 * 3, 17 - i % 2 * 3, ink, v[3]) -- toc
-			end
-			shape(120, 122, 46, 70, ink, 4, 12) -- than
-			shape(98, 142, 24, 86, ink, 22, 8) -- ao choang
-			shape(144, 142, 28, 86, ink, -24, 8)
-			shape(121, 148, 36, 76, ink, -3, 6)
-			shape(105, 192, 17, 58, ink, 16, 5) -- chan
-			shape(139, 192, 17, 58, ink, -18, 5)
-			shape(120, 97, 40, 11, scarf, 5, 5)
-			shape(112, 69, 11, 3, Color3.fromRGB(0, 240, 255), 12, 2) -- mat sang
-			shape(95, 122, 15, 52, ink, 40, 6) -- tay cam kiem
-
-			local glowBlade = shape(47, 164, 118, 9, Theme.Accent, -32, 5) -- luoi kiem
-			glowBlade.BackgroundTransparency = 0.55
-			play(glowBlade, TweenInfo.new(0.35, sine, inOut, -1, true), { BackgroundTransparency = 0.85 })
-			shape(47, 164, 118, 3, white, -32, 2)
-			shape(94, 135, 5, 20, Color3.fromRGB(255, 200, 70), -32, 2)
-		end
-
-		petals(root, 28, 1)
-
-		local function word(value, size, y, fromX, delay)
-			local l = make("TextLabel", {
-				Text = value, Font = Enum.Font.GothamBlack, TextSize = size, TextColor3 = white,
-				BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, size + 6),
-				Position = UDim2.new(fromX, 0, 0, y), ZIndex = 2,
-			}, center)
-			make("UIStroke", { Color = Color3.fromRGB(40, 5, 60), Thickness = 2 }, l)
-			make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(0, 230, 255), pink) }, l)
-			task.delay(delay, function()
-				play(l, TweenInfo.new(0.45, back, out), { Position = UDim2.new(0, 0, 0, y) })
-			end)
-		end
-		word("NEON HUB", 40, 255, -3, 0.6)
-		word("BLOX COMPANION v4", 14, 300, 3, 0.75)
-
-		local bar = corner(make("Frame", {
-			Position = UDim2.new(0.5, -130, 0, 334), Size = UDim2.new(0, 260, 0, 5),
-			BackgroundColor3 = Theme.OffPill, BorderSizePixel = 0,
-		}, center))
-		local fill = corner(make("Frame", { Size = UDim2.new(0, 0, 1, 0), BorderSizePixel = 0 }, bar))
-		paint(fill, Color3.fromRGB(0, 230, 255), pink, 0)
-		play(fill, TweenInfo.new(3.8, linear), { Size = UDim2.new(1, 0, 1, 0) })
-
-		local function slash(y, rot)
-			local cut = make("Frame", {
-				AnchorPoint = mid, Position = UDim2.new(-0.6, 0, y, 0), Size = UDim2.new(0.9, 0, 0, 8),
-				Rotation = rot, BackgroundColor3 = white, BorderSizePixel = 0, ZIndex = 3,
-			}, root)
-			make("UIGradient", { Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0),
-				NumberSequenceKeypoint.new(1, 1) }) }, cut)
-			play(cut, TweenInfo.new(0.28, linear), { Position = UDim2.new(1.6, 0, y, 0) })
-		end
-
-		-- Tia set ngoan ngoeo
-		local function bolt(xScale)
-			local holder = make("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1 }, root)
-			local size = root.AbsoluteSize
-			local a = Vector2.new(size.X * xScale, 0)
-			while a.Y < size.Y * 0.7 do
-				local b = a + Vector2.new(rng:NextInteger(-40, 40), rng:NextInteger(35, 70))
-				local d, m = b - a, (a + b) / 2
-				make("Frame", {
-					AnchorPoint = mid, Position = UDim2.new(0, m.X, 0, m.Y),
-					Size = UDim2.new(0, d.Magnitude + 3, 0, 3), Rotation = math.deg(math.atan2(d.Y, d.X)),
-					BackgroundColor3 = Color3.fromRGB(190, 240, 255), BorderSizePixel = 0,
-				}, holder)
-				a = b
-			end
-			task.delay(0.12, function() holder:Destroy() end)
-		end
 
 		local done = false
+		local spinConn
 		local function finish()
 			if done then return end
 			done = true
 			running = false
+			if spinConn then spinConn:Disconnect() end
 			if not ScreenGui.Parent then return end
 			root:Destroy()
-			local flash = make("Frame", {
-				Size = UDim2.new(1, 0, 1, 120), Position = UDim2.new(0, 0, 0, -60),
-				BackgroundColor3 = white, BackgroundTransparency = 0.3, ZIndex = 50,
-			}, ScreenGui)
-			tween(flash, { BackgroundTransparency = 1 }, 0.4)
-			task.delay(0.45, function() flash:Destroy() end)
 			for i, f in ipairs(hidden) do f.Visible = was[i] end
 			notify("Neon Hub v4", "Da tai xong!")
 		end
 		root.MouseButton1Click:Connect(finish) -- cham de bo qua
 
-		local function shake()
-			for _ = 1, 8 do
-				if done then return end
-				center.Position = UDim2.new(0.5, rng:NextInteger(-9, 9), 0.5, rng:NextInteger(-9, 9))
-				task.wait(0.03)
+		-- Tia sang bung ra
+		local function burst(count)
+			for _ = 1, count do
+				local a = rng:NextNumber(0, math.pi * 2)
+				local r1, r2 = rng:NextNumber(20, 80), rng:NextNumber(90, 190)
+				local d = rng:NextInteger(2, 5)
+				local dot = corner(make("Frame", {
+					AnchorPoint = mid, Position = UDim2.new(0.5, math.cos(a) * r1, 0.5, math.sin(a) * r1 * 0.6 - 30),
+					Size = UDim2.new(0, d, 0, d), BackgroundColor3 = magenta:Lerp(lightPink, rng:NextNumber()),
+					BorderSizePixel = 0, ZIndex = 2,
+				}, stage))
+				play(dot, TweenInfo.new(rng:NextNumber(0.6, 1.4), quad, out), {
+					Position = UDim2.new(0.5, math.cos(a) * r2, 0.5, math.sin(a) * r2 * 0.6 - 50),
+					BackgroundTransparency = 1,
+				})
 			end
-			center.Position = UDim2.new(0.5, 0, 0.5, 0)
 		end
 
 		task.spawn(function()
-			task.wait(0.9)
+			-- 1. Hai dom sang quet vao giua
+			for _, s in ipairs({ -1, 1 }) do
+				local dot = corner(make("Frame", {
+					AnchorPoint = mid, Position = UDim2.new(0.5, 170 * s, 0.5, -60), Size = UDim2.new(0, 14, 0, 9),
+					BackgroundColor3 = magenta, BorderSizePixel = 0,
+				}, stage))
+				play(dot, TweenInfo.new(0.5, quad, Enum.EasingDirection.In),
+					{ Position = UDim2.new(0.5, 8 * s, 0.5, -20), BackgroundTransparency = 0.8 })
+				task.delay(0.5, function() dot:Destroy() end)
+			end
+			task.wait(0.45)
 			if done then return end
-			bolt(0.2); bolt(0.8)
-			shake()
-			task.wait(0.4)
+
+			-- 2. Sen pha le ghep lai (hoac anh rieng cua ban)
+			local groups, img = {}, nil
+			if INTRO_IMAGE ~= "" then
+				img = make("ImageLabel", {
+					Image = INTRO_IMAGE, AnchorPoint = mid, Position = UDim2.new(0.5, 0, 0.5, -30),
+					Size = UDim2.new(0, 0, 0, 0), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit,
+				}, stage)
+				play(img, TweenInfo.new(0.8, back, out), { Size = UDim2.new(0, 220, 0, 220) })
+				local total = SHEET_COLS * SHEET_ROWS
+				if total > 1 then
+					local w, h = SHEET_PIXELS / SHEET_COLS, SHEET_PIXELS / SHEET_ROWS
+					img.ImageRectSize = Vector2.new(w, h)
+					task.spawn(function()
+						local n = 0
+						while img.Parent do
+							img.ImageRectOffset = Vector2.new((n % SHEET_COLS) * w, math.floor(n / SHEET_COLS) * h)
+							n = (n + 1) % total
+							task.wait(1 / SHEET_FPS)
+						end
+					end)
+				end
+			else
+				groups = lotus(stage, 1, 0, 1)
+				for _, g in ipairs(groups) do
+					for _, p in ipairs(g.pieces) do
+						p.f.Position = UDim2.new(0.5, p.x + g.fromX, 0.5, p.y + g.fromY)
+						p.f.BackgroundTransparency = 1
+						play(p.f, TweenInfo.new(0.7, back, out, 0, false, g.delay),
+							{ Position = UDim2.new(0.5, p.x, 0.5, p.y), BackgroundTransparency = 0 })
+					end
+				end
+			end
+			task.wait(1.1)
 			if done then return end
-			slash(0.4, -18)
-			task.wait(0.12)
-			slash(0.52, 16)
-			shake()
+			burst(50)
+
+			-- 3. Ten hub hien ra
+			local function word(value, size, y, font)
+				local l = make("TextLabel", {
+					Text = value, Font = font, TextSize = size, TextColor3 = lightPink, TextTransparency = 1,
+					BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, size + 6),
+					Position = UDim2.new(0, 0, 0, y + 12),
+				}, center)
+				play(l, TweenInfo.new(0.5, quad, out), { TextTransparency = 0, Position = UDim2.new(0, 0, 0, y) })
+				return l
+			end
+			local t1 = word("NEON HUB", 32, 222, Enum.Font.GothamBlack)
+			local t2 = word("BLOX COMPANION v4", 12, 260, Enum.Font.GothamMedium)
 			task.wait(0.7)
 			if done then return end
-			bolt(0.33); bolt(0.68)
-			task.wait(1.4)
+			burst(30)
+			task.wait(1.1)
+			if done then return end
+
+			-- 4. Thu lai va bien mat
+			local fold = TweenInfo.new(0.4, quad, Enum.EasingDirection.In)
+			for _, g in ipairs(groups) do
+				for _, p in ipairs(g.pieces) do
+					play(p.f, fold, {
+						Position = UDim2.new(0.5, p.x * 0.08, 0.5, p.y * 0.5),
+						Size = UDim2.new(0, p.w * 0.2, 0, p.h * 0.2), BackgroundTransparency = 1,
+					})
+				end
+			end
+			if img then play(img, fold, { Size = UDim2.new(0, 0, 0, 0), ImageTransparency = 1 }) end
+			play(t1, fold, { TextTransparency = 1 })
+			play(t2, fold, { TextTransparency = 1 })
+			task.wait(0.55)
+			if done then return end
+
+			-- 5. Hoa xanh xoay, co bong phan chieu
+			local big, spinBig = flower(stage, 74, 0, 2)
+			local mirror, spinMirror = flower(stage, 52, 0.75, 2)
+			big.Position = UDim2.new(0.5, 0, 0.5, -30)
+			mirror.Position = UDim2.new(0.5, 0, 0.5, 60)
+			local from = os.clock()
+			spinConn = RunService.RenderStepped:Connect(function()
+				local deg = (os.clock() - from) * 150
+				spinBig(deg)
+				spinMirror(-deg)
+			end)
+			local pop = make("UIScale", { Scale = 1.8 }, big)
+			play(pop, TweenInfo.new(1.4, quad, out), { Scale = 0.75 })
+			task.wait(1.5)
 			finish()
 		end)
 	end
